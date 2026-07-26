@@ -19,14 +19,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
-html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{
   position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;
   background:#03040a radial-gradient(circle at 50% 30%, #0a0f22 0%, #03040a 75%);
   font-family:'VT323','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',ui-monospace,monospace;
   color:#e8ecf8;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  -webkit-tap-highlight-color:transparent;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
 }
 button{font-family:inherit}
 .hidden{display:none!important}
@@ -38,7 +38,7 @@ button{font-family:inherit}
 #stage{
   --sky1:#3f8a8f;--sky2:#122c3a;--m1:#0d3a45;--m2:#092830;--g1:#1d4a33;--g2:#143627;
   --star:#cfeaff;--starA:.5;--orb:#ffd76b;--cloudA:.5;--cloud:rgba(255,255,255,var(--cloudA));
-  position:relative;width:min(980px,100%);height:clamp(480px,100vh,730px);height:clamp(480px,100dvh,730px);
+  position:relative;width:min(980px,100%);height:clamp(480px,100vh,730px);
   background:#000;border:4px solid #000;outline:4px solid #232a44;
   box-shadow:0 0 0 4px #000,0 26px 70px rgba(0,0,0,.65);overflow:hidden;
 }
@@ -73,7 +73,8 @@ button{font-family:inherit}
 
 /* ============ TITLE ============ */
 #title{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;
-  padding-top:6vh;gap:8px;text-align:center;overflow:hidden}
+  padding-top:calc(6vh + env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom);
+  gap:8px;text-align:center;overflow:hidden}
 #title .scene{z-index:0}
 #title>*:not(.scene):not(canvas){position:relative;z-index:2}
 .logo{font-family:'Press Start 2P',monospace;font-size:clamp(34px,8vw,66px);color:#ffd76b;
@@ -249,7 +250,7 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
 /* ============ MOBILE (portrait phones) ============ */
 @media (max-width:760px){
   body{padding:0}
-  #stage{width:100%;height:100vh;height:100dvh;border:none;outline:none;box-shadow:none}
+  #stage{width:100%;height:100%;border:none;outline:none;box-shadow:none}
   #hud{padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));
     padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));gap:8px}
   #zoneName{font-size:7px;max-width:33vw;overflow:hidden;text-overflow:ellipsis}
@@ -283,7 +284,7 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
   .bname{font-size:12px}
   .btag{font-size:8px}
   .bapp{font-size:16px}
-  #title{padding-top:5vh;gap:6px}
+  #title{padding-top:calc(5vh + env(safe-area-inset-top));gap:6px}
   .hangul{letter-spacing:10px}
   .howto{font-size:17px;line-height:1.4;margin-top:10px}
   .foot{font-size:13px}
@@ -301,13 +302,14 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
 /* ============ SHORT LANDSCAPE (phones sideways) ============ */
 @media (orientation:landscape) and (max-height:560px){
   body{padding:0}
-  #stage{width:100%;height:100vh;height:100dvh;border:none;outline:none;box-shadow:none}
-  #hud{padding:4px 10px}
+  #stage{width:100%;height:100%;border:none;outline:none;box-shadow:none}
+  #hud{padding:4px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left))}
   .plate{transform:scale(.72);transform-origin:top left}
   #eplate{transform-origin:top right}
   #esprite{right:6%;bottom:10%}
   #hsprite{left:5%;bottom:10%}
-  #deck{grid-template-columns:.9fr 1.5fr;min-height:0;padding:6px 10px;gap:8px}
+  #deck{grid-template-columns:.9fr 1.5fr;min-height:0;gap:8px;
+    padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   #logwin{min-height:0;max-height:none}
   #log .line{font-size:15px;min-height:18px}
   #qword{min-height:46px}
@@ -315,7 +317,7 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
   .qrom{font-size:10px}
   .ans{font-size:16px;padding:4px 8px;min-height:38px}
   .qhead{font-size:8px}
-  #title{padding-top:2vh}
+  #title{padding-top:calc(2vh + env(safe-area-inset-top))}
   .logo{font-size:28px}
   .hangul{font-size:22px}
   .howto,.foot{display:none}
