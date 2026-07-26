@@ -21,12 +21,12 @@
 *{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{
-  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;
+  height:100vh;height:100dvh;
   background:#03040a radial-gradient(circle at 50% 30%, #0a0f22 0%, #03040a 75%);
   font-family:'VT323','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',ui-monospace,monospace;
   color:#e8ecf8;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  -webkit-tap-highlight-color:transparent;
+  -webkit-tap-highlight-color:transparent;overflow:hidden;
 }
 button{font-family:inherit}
 .hidden{display:none!important}
@@ -34,13 +34,12 @@ button{font-family:inherit}
 .touch-only{display:none}
 @media (pointer:coarse){.kbd-only{display:none}.touch-only{display:inline}}
 
-/* ============ STAGE / CRT ============ */
+/* ============ STAGE — fills the exact visible screen on every OS ============ */
 #stage{
   --sky1:#3f8a8f;--sky2:#122c3a;--m1:#0d3a45;--m2:#092830;--g1:#1d4a33;--g2:#143627;
   --star:#cfeaff;--starA:.5;--orb:#ffd76b;--cloudA:.5;--cloud:rgba(255,255,255,var(--cloudA));
-  position:relative;width:min(980px,100%);height:clamp(480px,100vh,730px);
-  background:#000;border:4px solid #000;outline:4px solid #232a44;
-  box-shadow:0 0 0 4px #000,0 26px 70px rgba(0,0,0,.65);overflow:hidden;
+  position:relative;width:100%;height:100%;
+  background:#000;overflow:hidden;
 }
 .scan{position:absolute;inset:0;z-index:60;pointer-events:none;
   background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);
@@ -166,9 +165,9 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
 .flames span.on{color:#f09030}
 .flames span.on:nth-child(n+4){color:#ff5050}
 
-/* deck: log + question */
-#deck{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;padding:12px;background:#04060f;
-  border-top:4px solid #000;min-height:212px;z-index:6}
+/* deck — full-width band, readable centered column */
+#deck{background:#04060f;border-top:4px solid #000;padding:12px;z-index:6}
+#deckinner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1.3fr;gap:12px;min-height:190px}
 #logwin{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;position:relative;
   min-height:120px;cursor:pointer}
 #log .line{font-size:20px;line-height:1.25;min-height:25px}
@@ -249,8 +248,6 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
 
 /* ============ MOBILE (portrait phones) ============ */
 @media (max-width:760px){
-  body{padding:0}
-  #stage{width:100%;height:100%;border:none;outline:none;box-shadow:none}
   #hud{padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));
     padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));gap:8px}
   #zoneName{font-size:7px;max-width:33vw;overflow:hidden;text-overflow:ellipsis}
@@ -267,9 +264,11 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
   .flames span{font-size:9px}
   #esprite{right:4%;bottom:9%}
   #hsprite{left:4%;bottom:9%}
-  #deck{grid-template-columns:1fr;gap:8px;padding:8px 10px;min-height:0;
+  #deck{padding:8px 10px;
     padding-bottom:calc(8px + env(safe-area-inset-bottom));
-    padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+    padding-left:calc(10px + env(safe-area-inset-left));
+    padding-right:calc(10px + env(safe-area-inset-right))}
+  #deckinner{grid-template-columns:1fr;gap:8px;min-height:0}
   #logwin{min-height:54px;max-height:72px}
   #log .line{font-size:16px;min-height:20px;line-height:1.2}
   .cursor{font-size:11px}
@@ -301,15 +300,13 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
 
 /* ============ SHORT LANDSCAPE (phones sideways) ============ */
 @media (orientation:landscape) and (max-height:560px){
-  body{padding:0}
-  #stage{width:100%;height:100%;border:none;outline:none;box-shadow:none}
   #hud{padding:4px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left))}
   .plate{transform:scale(.72);transform-origin:top left}
   #eplate{transform-origin:top right}
   #esprite{right:6%;bottom:10%}
   #hsprite{left:5%;bottom:10%}
-  #deck{grid-template-columns:.9fr 1.5fr;min-height:0;gap:8px;
-    padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  #deck{padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  #deckinner{grid-template-columns:.9fr 1.5fr;gap:8px;min-height:0}
   #logwin{min-height:0;max-height:none}
   #log .line{font-size:15px;min-height:18px}
   #qword{min-height:46px}
@@ -387,12 +384,14 @@ button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16
       </div>
     </div>
     <div id="deck">
-      <div id="logwin" class="window"><div id="log"></div><span class="cursor">▼</span></div>
-      <div id="qwin" class="window">
-        <div class="qhead"><span>TRANSLATE TO STRIKE</span>
-          <button class="hbtn" id="hintBtn">HINT ×<span id="hintn2">3</span></button></div>
-        <div id="qword">—</div>
-        <div id="answers"></div>
+      <div id="deckinner">
+        <div id="logwin" class="window"><div id="log"></div><span class="cursor">▼</span></div>
+        <div id="qwin" class="window">
+          <div class="qhead"><span>TRANSLATE TO STRIKE</span>
+            <button class="hbtn" id="hintBtn">HINT ×<span id="hintn2">3</span></button></div>
+          <div id="qword">—</div>
+          <div id="answers"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -632,11 +631,13 @@ function draw(cv,key,pal){
 }
 function fitSprites(){
   const mobile=matchMedia('(max-width:760px)').matches;
-  hcv.style.width=(16*(mobile?5:6))+'px';
+  const big=matchMedia('(min-width:1400px)').matches;
+  hcv.style.width=(16*(mobile?5:(big?7:6)))+'px';
   if(S.phase!=='title'&&ROSTER[S.idx]){
     const r=ROSTER[S.idx];
     let sc=r.boss===2?9:r.boss===1?7:r.elite?6:5;
     if(mobile)sc=Math.min(sc,r.boss===2?7:6);
+    else if(big)sc+=1;
     ecv.style.width=(16*sc)+'px';
   }
 }

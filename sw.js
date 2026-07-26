@@ -1,4 +1,4 @@
-const CACHE = 'geomsa-v2';
+const CACHE = 'geomsa-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
