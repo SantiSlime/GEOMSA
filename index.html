@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#03040a">
+<meta name="description" content="GEOMSA: Blade of Knowledge — a 16-bit JRPG that teaches Korean vocabulary. Answer to strike: 50 monsters, 100 words.">
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GEOMSA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GEOMSA: Blade of Knowledge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
+html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;
+  background:#03040a radial-gradient(circle at 50% 30%, #0a0f22 0%, #03040a 75%);
+  font-family:'VT323','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',ui-monospace,monospace;
+  color:#e8ecf8;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;overflow:hidden;
+}
+button{font-family:inherit}
+.hidden{display:none!important}
+.kbd-only{display:inline}
+.touch-only{display:none}
+@media (pointer:coarse){.kbd-only{display:none}.touch-only{display:inline}}
+
+/* ============ STAGE / CRT ============ */
+#stage{
+  --sky1:#3f8a8f;--sky2:#122c3a;--m1:#0d3a45;--m2:#092830;--g1:#1d4a33;--g2:#143627;
+  --star:#cfeaff;--starA:.5;--orb:#ffd76b;--cloudA:.5;--cloud:rgba(255,255,255,var(--cloudA));
+  position:relative;width:min(980px,100%);height:clamp(480px,100vh,730px);height:clamp(480px,100dvh,730px);
+  background:#000;border:4px solid #000;outline:4px solid #232a44;
+  box-shadow:0 0 0 4px #000,0 26px 70px rgba(0,0,0,.65);overflow:hidden;
+}
+.scan{position:absolute;inset:0;z-index:60;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);
+  box-shadow:inset 0 0 130px rgba(0,0,0,.55)}
+
+/* ============ SCENERY ============ */
+.scene{position:absolute;inset:0;overflow:hidden}
+.sky{position:absolute;inset:0;background:linear-gradient(var(--sky1),var(--sky2) 80%)}
+.stars{position:absolute;left:0;top:0;width:2px;height:2px;background:transparent;
+  opacity:var(--starA);animation:twinkleK 3.4s ease-in-out infinite}
+@keyframes twinkleK{50%{opacity:calc(var(--starA)*.3)}}
+.orb{position:absolute;right:11%;top:9%;width:44px;height:44px;border-radius:50%;
+  background:var(--orb);box-shadow:0 0 28px var(--orb);transition:background 1s,box-shadow 1s}
+.cloud{position:absolute;width:12px;height:12px;background:var(--cloud);
+  box-shadow:12px 0 var(--cloud),24px 0 var(--cloud),36px 0 var(--cloud),48px 0 var(--cloud),
+  60px 0 var(--cloud),12px -12px var(--cloud),24px -12px var(--cloud),36px -12px var(--cloud)}
+.c1{left:-140px;top:13%;animation:driftK 75s linear infinite}
+.c2{left:-140px;top:27%;transform:scale(.65);animation:driftK 105s linear infinite;animation-delay:-38s}
+@keyframes driftK{from{left:-140px}to{left:105%}}
+.mtn{position:absolute;left:-2%;right:-2%;bottom:21%;pointer-events:none}
+.m1{height:38%;background:var(--m1);clip-path:polygon(0 100%,0 62%,7% 34%,15% 66%,24% 22%,33% 60%,45% 30%,55% 68%,66% 18%,76% 58%,87% 34%,100% 62%,100% 100%)}
+.m2{height:27%;background:var(--m2);clip-path:polygon(0 100%,0 45%,10% 70%,20% 35%,32% 72%,44% 40%,57% 74%,68% 30%,80% 66%,92% 42%,100% 60%,100% 100%)}
+.ground{position:absolute;left:0;right:0;bottom:0;height:22%;
+  background:repeating-conic-gradient(var(--g1) 0% 25%,var(--g2) 0% 50%);
+  background-size:18px 18px;border-top:4px solid rgba(0,0,0,.45)}
+
+/* ============ WINDOWS ============ */
+.window{background:#0a1440;border:3px solid #dfe6ff;color:#e8ecf8;padding:10px 12px;
+  box-shadow:0 0 0 3px #050818,inset 0 0 0 2px #46589c,0 6px 0 rgba(0,0,0,.35)}
+
+/* ============ TITLE ============ */
+#title{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;
+  padding-top:6vh;gap:8px;text-align:center;overflow:hidden}
+#title .scene{z-index:0}
+#title>*:not(.scene):not(canvas){position:relative;z-index:2}
+.logo{font-family:'Press Start 2P',monospace;font-size:clamp(34px,8vw,66px);color:#ffd76b;
+  letter-spacing:8px;text-shadow:4px 4px 0 #b8342a,8px 8px 0 #141428;animation:logoFloat 3s ease-in-out infinite}
+@keyframes logoFloat{50%{transform:translateY(-6px)}}
+.hangul{font-size:clamp(28px,5vw,46px);color:#7ad0c8;letter-spacing:16px;margin-top:-2px;text-shadow:3px 3px 0 #000}
+.tag{font-family:'Press Start 2P',monospace;font-size:clamp(9px,2.4vw,11px);color:#e8ecf8;letter-spacing:4px;margin-top:8px;text-shadow:2px 2px 0 #000}
+button.press{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:16px;color:#fff;
+  background:none;border:none;cursor:pointer;letter-spacing:3px;padding:14px 24px;text-shadow:2px 2px 0 #000}
+.blink{animation:blinkK 1s steps(1) infinite}
+@keyframes blinkK{50%{opacity:0}}
+.howto{max-width:540px;width:92%;text-align:left;font-size:21px;line-height:1.5;margin-top:14px}
+.howto .g{color:#8af08a}.howto .r{color:#ff8a8a}.howto .y{color:#ffd76b}.howto .c{color:#7ad0ff}
+.foot{font-size:16px;color:#8a98c8;margin-top:12px;letter-spacing:1px}
+#title-hero,#title-foe{height:auto;image-rendering:pixelated;position:absolute;z-index:2}
+#title-hero{width:112px;left:13%;bottom:15%;animation:bobK 1.15s steps(2) infinite}
+#title-foe{width:80px;right:15%;bottom:15%;animation:bobK 1.3s steps(2) infinite}
+
+/* ============ BATTLE LAYOUT ============ */
+#battle{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:12px;padding:8px 12px;background:rgba(4,6,15,.62);
+  border-bottom:3px solid #000;font-family:'Press Start 2P',monospace;font-size:10px;z-index:6}
+#zoneName{color:#9ad0ff;letter-spacing:1px;white-space:nowrap}
+#progress{display:flex;align-items:center;gap:8px;flex:1;justify-content:center;color:#e8ecf8}
+.pbar{width:130px;height:8px;background:#050818;border:2px solid #8a9cd8}
+#pfill{display:block;height:100%;background:#ffd76b;transition:width .4s steps(10)}
+.mute{font-family:'Press Start 2P',monospace;font-size:10px;background:#050818;border:2px solid #8a9cd8;
+  color:#9ad0ff;padding:6px 10px;cursor:pointer;min-width:38px;min-height:34px}
+
+#field{position:relative;flex:1;overflow:hidden}
+#field .scene{z-index:0}
+
+/* sprites — both combatants share one ground line */
+.spr{position:absolute;z-index:4;image-rendering:pixelated}
+.spr canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-width:78vw;height:auto;
+  animation:bobK 1.15s steps(2) infinite}
+@keyframes bobK{50%{transform:translateY(-5px)}}
+.spr::after{content:'';position:absolute;left:8%;right:8%;bottom:-9px;height:10px;
+  background:rgba(0,0,0,.35);border-radius:50%}
+#hsprite{left:9%;bottom:14%}
+#esprite{right:11%;bottom:14%}
+.lunge{animation:lungeK .32s steps(4)}
+@keyframes lungeK{35%{transform:translateX(72px)}}
+.elunge{animation:elungeK .32s steps(4)}
+@keyframes elungeK{35%{transform:translateX(-72px)}}
+.hit canvas{animation:hitK .4s steps(2)!important}
+@keyframes hitK{50%{filter:brightness(4) saturate(0);transform:translateX(5px)}}
+.die{animation:dieK .7s forwards}
+@keyframes dieK{to{transform:translateY(28px);opacity:0;filter:saturate(0) brightness(2.5)}}
+.spawn{animation:spawnK .5s steps(6)}
+@keyframes spawnK{from{transform:scale(0);filter:brightness(8)}}
+.slash{position:absolute;inset:-12%;pointer-events:none;z-index:5}
+.slash i{position:absolute;left:-15%;right:-15%;top:46%;height:5px;--r:-30deg;
+  background:linear-gradient(90deg,transparent,#fff,transparent);animation:slashK .3s forwards}
+.slash i:nth-child(2){--r:26deg;top:36%;animation-delay:.07s}
+@keyframes slashK{0%{transform:rotate(var(--r)) scaleX(.1);opacity:0}35%{opacity:1}
+  100%{transform:rotate(var(--r)) scaleX(1.3);opacity:0}}
+
+/* popups */
+.pop{position:absolute;left:50%;top:-16px;transform:translateX(-50%);z-index:15;pointer-events:none;
+  font-family:'Press Start 2P',monospace;font-size:13px;white-space:nowrap;text-shadow:2px 2px 0 #000;
+  animation:popK .9s ease-out forwards}
+@keyframes popK{0%{transform:translate(-50%,12px);opacity:0}15%{opacity:1}
+  100%{transform:translate(-50%,-50px);opacity:0}}
+.dmg{color:#ff6a6a}.crit{color:#ffd76b;font-size:17px}.hurt{color:#ff9a5a}.heal{color:#8af08a}
+
+/* plates — hero info top-left, enemy info top-right */
+.plate{position:absolute;z-index:5;min-width:216px;font-size:19px;padding:8px 10px}
+#eplate{top:10px;right:10px}
+#hplate{top:10px;left:10px}
+.prow{display:flex;align-items:center;gap:8px;margin:2px 0}
+.prow.small{font-size:16px;color:#9fb0e0}
+.pname{font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;letter-spacing:1px}
+.etag{font-family:'Press Start 2P',monospace;font-size:8px;padding:3px 5px;border:2px solid}
+.etag.e{color:#7ad0ff;border-color:#7ad0ff}
+.etag.b{color:#ffd76b;border-color:#ffd76b}
+.etag.f{color:#ff5a5a;border-color:#ff5a5a;animation:blinkK .5s steps(1) infinite}
+.hbar{width:150px;height:12px;background:#050818;border:2px solid #c8d4f0;display:inline-block;position:relative}
+.hbar i{position:absolute;inset:0;background:linear-gradient(#8af08a,#2f9e44);transition:width .4s steps(10)}
+.hbar.warn i{background:linear-gradient(#ffe08a,#d09020)}
+.hbar.low i{background:linear-gradient(#ff8a8a,#c02828);animation:blinkK .6s steps(1) infinite}
+.hptxt{font-size:17px;color:#c8d4f0}
+.pip{display:inline-block;width:9px;height:9px;background:#1a2450;border:2px solid #8a9cd8;margin-right:3px}
+.pip.on{background:#ffd76b;border-color:#fff}
+#streak{color:#e8ecf8}
+#hplate.hot #streak{color:#ffd76b}
+#hplate.blz #streak{color:#ff5a5a;animation:blinkK .5s steps(1) infinite}
+.flames span{color:#232a54;font-size:11px}
+.flames span.on{color:#f09030}
+.flames span.on:nth-child(n+4){color:#ff5050}
+
+/* deck: log + question */
+#deck{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;padding:12px;background:#04060f;
+  border-top:4px solid #000;min-height:212px;z-index:6}
+#logwin{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;position:relative;
+  min-height:120px;cursor:pointer}
+#log .line{font-size:20px;line-height:1.25;min-height:25px}
+#log .good{color:#8af08a}#log .bad{color:#ff8a8a}#log .info{color:#9ad0ff}#log .gold{color:#ffd76b}
+.cursor{position:absolute;right:8px;bottom:2px;color:#9ad0ff;font-size:14px;animation:blinkK 1s steps(1) infinite}
+#qwin{display:flex;flex-direction:column;gap:8px}
+#qwin.locked .ans{pointer-events:none}
+.qhead{display:flex;justify-content:space-between;align-items:center;
+  font-family:'Press Start 2P',monospace;font-size:9px;color:#9ad0ff;letter-spacing:1px}
+.hbtn{font-family:'Press Start 2P',monospace;font-size:9px;background:#050818;color:#ffd76b;
+  border:2px solid #ffd76b;padding:6px 9px;cursor:pointer;min-height:34px}
+.hbtn:disabled{opacity:.35;cursor:default}
+/* question word — Hangul first, romanization beneath */
+#qword{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:70px;padding:4px 0 2px;overflow-wrap:break-word}
+.qhan{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','VT323',sans-serif;
+  font-size:clamp(34px,6vw,50px);line-height:1;color:#ffd76b;text-shadow:3px 3px 0 #6a3a00;letter-spacing:3px}
+.qrom{font-family:'Press Start 2P',monospace;font-size:clamp(12px,2vw,17px);color:#9ad0ff;
+  text-shadow:2px 2px 0 #000;letter-spacing:3px}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans{font-size:21px;display:flex;align-items:center;gap:10px;padding:8px 10px;background:#081034;
+  border:3px solid #8a9cd8;color:#e8ecf8;cursor:pointer;text-align:left;
+  transition:transform .07s,background .07s}
+.ans:focus-visible{outline:3px solid #ffd76b;outline-offset:2px}
+.ans .key{font-family:'Press Start 2P',monospace;font-size:10px;border:2px solid #8a9cd8;
+  padding:3px 6px;color:#9ad0ff;flex-shrink:0}
+.ans.correct{background:#14682a;border-color:#8af08a}
+.ans.correct .key{border-color:#8af08a;color:#c8ffc8}
+.ans.wrong{background:#7a1420;border-color:#ff8a8a;animation:shakeXK .3s}
+.ans.out{opacity:.22;pointer-events:none}
+.ans:active{transform:scale(.96);background:#16265e}
+.hbtn:active{background:#ffd76b;color:#050818}
+.mute:active{background:#16265e}
+@keyframes shakeXK{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (hover:hover){
+  .ans:hover{background:#16265e;transform:translateX(4px)}
+  .hbtn:hover:not(:disabled){background:#ffd76b;color:#050818}
+  .mute:hover{background:#16265e}
+  .obtn:hover{background:#e8ecf8;color:#0a1440;transform:translateY(-2px)}
+  button.press:hover{color:#ffd76b}
+}
+
+/* banner */
+#banner{position:absolute;left:0;right:0;top:36%;z-index:20;pointer-events:none;text-align:center}
+.bwin{display:inline-block;padding:14px 28px;max-width:94%}
+#banner.anim .bwin{animation:bannerK 1.5s forwards}
+@keyframes bannerK{0%{transform:translateX(-130%);opacity:0}14%{transform:none;opacity:1}
+  80%{transform:none;opacity:1}100%{transform:translateX(45%);opacity:0}}
+.btag{font-family:'Press Start 2P',monospace;font-size:10px;color:#7ad0ff;letter-spacing:3px}
+.btag.boss{color:#ffd76b}.btag.final{color:#ff5a5a;animation:blinkK .5s steps(1) infinite}
+.bname{font-family:'Press Start 2P',monospace;font-size:17px;color:#fff;display:block;
+  margin:7px 0 3px;letter-spacing:2px;text-shadow:3px 3px 0 #000}
+.bapp{font-size:21px;color:#9ad0ff}
+
+/* overlay */
+#overlay{position:absolute;inset:0;z-index:40;background:rgba(3,5,12,.8);
+  display:flex;align-items:center;justify-content:center}
+#obox{max-width:560px;width:92%;text-align:center;padding:24px 26px;position:relative;overflow:hidden}
+.ov-kicker{font-family:'Press Start 2P',monospace;font-size:12px;color:#7ad0ff;letter-spacing:3px}
+.ov-kicker.bad{color:#ff6a6a}.ov-kicker.gold{color:#ffd76b}
+.ov-big{font-family:'Press Start 2P',monospace;font-size:clamp(20px,4.5vw,30px);color:#fff;
+  margin:14px 0 10px;text-shadow:4px 4px 0 #000}
+#obox p{font-size:21px;line-height:1.45;color:#c8d4f0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 6px;font-size:20px}
+.stats div{background:#050818;border:2px solid #46589c;padding:7px}
+.stats b{color:#ffd76b}
+.obtn{font-family:'Press Start 2P',monospace;font-size:12px;padding:13px 18px;margin:8px 6px 0;
+  background:#0a1440;color:#e8ecf8;border:3px solid #e8ecf8;cursor:pointer;box-shadow:0 0 0 3px #050818}
+.obtn:active{transform:scale(.95)}
+.obtn.ghost{opacity:.7}
+.fwbox{position:absolute;inset:0;pointer-events:none}
+.fw{position:absolute;width:6px;height:6px;background:var(--c);left:var(--x);top:var(--y);
+  animation:fwK 1.15s ease-out infinite;animation-delay:var(--d)}
+@keyframes fwK{0%{transform:scale(0);opacity:1}70%{opacity:1}100%{transform:scale(3.6);opacity:0}}
+
+#stage.shake{animation:shakeK .3s}
+@keyframes shakeK{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+
+/* ============ MOBILE (portrait phones) ============ */
+@media (max-width:760px){
+  body{padding:0}
+  #stage{width:100%;height:100vh;height:100dvh;border:none;outline:none;box-shadow:none}
+  #hud{padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));
+    padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));gap:8px}
+  #zoneName{font-size:7px;max-width:33vw;overflow:hidden;text-overflow:ellipsis}
+  #progress{font-size:9px}
+  .pbar{width:64px}
+  .mute{font-size:11px}
+  .plate{min-width:0;padding:5px 7px;font-size:15px;transform:scale(.85);transform-origin:top left}
+  #eplate{transform:scale(.85);transform-origin:top right}
+  .hbar{width:92px;height:10px}
+  .hptxt{font-size:14px}
+  .pname{font-size:8px}
+  .prow.small{font-size:13px}
+  .etag{font-size:6px;padding:2px 3px}
+  .flames span{font-size:9px}
+  #esprite{right:4%;bottom:9%}
+  #hsprite{left:4%;bottom:9%}
+  #deck{grid-template-columns:1fr;gap:8px;padding:8px 10px;min-height:0;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+  #logwin{min-height:54px;max-height:72px}
+  #log .line{font-size:16px;min-height:20px;line-height:1.2}
+  .cursor{font-size:11px}
+  #qword{min-height:58px}
+  #answers{gap:7px}
+  .ans{font-size:18px;padding:0 10px;min-height:52px}
+  .ans .key{display:none}
+  .qhead{font-size:8px}
+  .hbtn{font-size:9px;padding:8px 11px}
+  #banner{top:30%}
+  .bwin{padding:10px 16px}
+  .bname{font-size:12px}
+  .btag{font-size:8px}
+  .bapp{font-size:16px}
+  #title{padding-top:5vh;gap:6px}
+  .hangul{letter-spacing:10px}
+  .howto{font-size:17px;line-height:1.4;margin-top:10px}
+  .foot{font-size:13px}
+  button.press{font-size:14px;padding:16px 26px}
+  #title-hero{width:84px;left:5%;bottom:13%}
+  #title-foe{width:60px;right:6%;bottom:13%}
+  #obox{padding:18px 16px}
+  #obox p{font-size:18px}
+  .obtn{font-size:11px;padding:15px 18px}
+  .stats{font-size:17px}
+  .pop{font-size:11px}
+  .pop.crit{font-size:14px}
+}
+
+/* ============ SHORT LANDSCAPE (phones sideways) ============ */
+@media (orientation:landscape) and (max-height:560px){
+  body{padding:0}
+  #stage{width:100%;height:100vh;height:100dvh;border:none;outline:none;box-shadow:none}
+  #hud{padding:4px 10px}
+  .plate{transform:scale(.72);transform-origin:top left}
+  #eplate{transform-origin:top right}
+  #esprite{right:6%;bottom:10%}
+  #hsprite{left:5%;bottom:10%}
+  #deck{grid-template-columns:.9fr 1.5fr;min-height:0;padding:6px 10px;gap:8px}
+  #logwin{min-height:0;max-height:none}
+  #log .line{font-size:15px;min-height:18px}
+  #qword{min-height:46px}
+  .qhan{font-size:28px}
+  .qrom{font-size:10px}
+  .ans{font-size:16px;padding:4px 8px;min-height:38px}
+  .qhead{font-size:8px}
+  #title{padding-top:2vh}
+  .logo{font-size:28px}
+  .hangul{font-size:22px}
+  .howto,.foot{display:none}
+  #title-hero{width:70px;left:4%;bottom:10%}
+  #title-foe{width:52px;right:5%;bottom:10%}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .spr canvas,#title-hero,#title-foe,.blink,.logo,.stars,.cloud,.press{animation:none!important}
+  #stage.shake{animation:none}
+}
+</style>
+</head>
+<body>
+<noscript><p style="color:#fff;font-family:monospace">GEOMSA: Blade of Knowledge needs JavaScript to run.</p></noscript>
+
+<div id="stage">
+
+  <!-- TITLE SCREEN -->
+  <section id="title">
+    <div class="scene">
+      <div class="sky"></div><div class="stars"></div><div class="orb"></div>
+      <div class="cloud c1"></div><div class="cloud c2"></div>
+      <div class="mtn m1"></div><div class="mtn m2"></div><div class="ground"></div>
+    </div>
+    <div class="logo">GEOMSA</div>
+    <div class="hangul">검 사</div>
+    <div class="tag">BLADE OF KNOWLEDGE</div>
+    <button class="press blink" id="startBtn">▶ PRESS START</button>
+    <div class="window howto">
+      <span class="g">⚔ ANSWER CORRECTLY</span> → your blade strikes the monster<br>
+      <span class="r">✗ ANSWER WRONG</span> → the monster strikes YOU<br>
+      <span class="y">★ STREAKS</span> build bonus damage · <span class="y">CRITS</span> can fly<br>
+      <span class="c">◆ HINT</span> removes two wrong answers ·
+      <span class="kbd-only">keys <span class="c">1–4</span> answer · <span class="c">H</span> hint</span><span class="touch-only">tap an answer to strike</span>
+    </div>
+    <div class="foot">지식의 검 · 50 monsters · 100 Korean words<span class="kbd-only"> · [M] sound</span></div>
+    <canvas id="title-hero"></canvas>
+    <canvas id="title-foe"></canvas>
+  </section>
+
+  <!-- BATTLE SCREEN -->
+  <section id="battle" class="hidden">
+    <header id="hud">
+      <span id="zoneName">PLAINS OF DAWN</span>
+      <div id="progress">No. <span id="pnum">1</span>/50 <span class="pbar"><i id="pfill"></i></span></div>
+      <button class="mute" id="muteBtn" aria-label="toggle sound">♪</button>
+    </header>
+    <div id="field">
+      <div class="scene">
+        <div class="sky"></div><div class="stars"></div><div class="orb"></div>
+        <div class="cloud c1"></div><div class="cloud c2"></div>
+        <div class="mtn m1"></div><div class="mtn m2"></div><div class="ground"></div>
+      </div>
+      <div id="eplate" class="plate window">
+        <div class="prow"><span class="pname" id="ename"></span><span id="etag" class="etag hidden"></span></div>
+        <div class="prow"><span class="hbar"><i id="ehp"></i></span><span class="hptxt" id="ehptxt"></span></div>
+        <div class="prow small" id="eid"></div>
+      </div>
+      <div id="esprite" class="spr"><canvas></canvas></div>
+      <div id="hsprite" class="spr"><canvas></canvas></div>
+      <div id="hplate" class="plate window">
+        <div class="prow"><span class="pname">GEOMSA</span><span>Lv <b id="plvl">1</b></span><span>ATK <b id="patk">12</b></span></div>
+        <div class="prow"><span class="hbar"><i id="php"></i></span><span class="hptxt" id="phptxt">100/100</span></div>
+        <div class="prow small"><span>NEXT <span id="pips"></span></span><span>HINTS <b id="hintn">3</b></span></div>
+        <div class="prow small"><span>STREAK ×<b id="streak">0</b></span><span class="flames" id="flames"></span></div>
+      </div>
+    </div>
+    <div id="deck">
+      <div id="logwin" class="window"><div id="log"></div><span class="cursor">▼</span></div>
+      <div id="qwin" class="window">
+        <div class="qhead"><span>TRANSLATE TO STRIKE</span>
+          <button class="hbtn" id="hintBtn">HINT ×<span id="hintn2">3</span></button></div>
+        <div id="qword">—</div>
+        <div id="answers"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="banner" class="hidden"><div class="bwin window" id="bantext"></div></div>
+  <div id="overlay" class="hidden"><div id="obox" class="window"></div></div>
+  <div class="scan"></div>
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   GEOMSA: BLADE OF KNOWLEDGE — a 16-bit Korean-vocab JRPG
+   ================================================================ */
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),titleEl=$('#title'),battleEl=$('#battle'),fieldEl=$('#field'),
+  esprite=$('#esprite'),hsprite=$('#hsprite'),ecv=esprite.querySelector('canvas'),
+  hcv=hsprite.querySelector('canvas'),ename=$('#ename'),etag=$('#etag'),eid=$('#eid'),
+  ehp=$('#ehp'),ehptxt=$('#ehptxt'),php=$('#php'),phptxt=$('#phptxt'),plvl=$('#plvl'),
+  patk=$('#patk'),pips=$('#pips'),pnum=$('#pnum'),pfill=$('#pfill'),zoneName=$('#zoneName'),
+  hplate=$('#hplate'),streakEl=$('#streak'),flames=$('#flames'),logEl=$('#log'),
+  logwin=$('#logwin'),qwin=$('#qwin'),qword=$('#qword'),answers=$('#answers'),
+  hintBtn=$('#hintBtn'),hintn=$('#hintn'),hintn2=$('#hintn2'),bannerEl=$('#banner'),
+  bantext=$('#bantext'),overlay=$('#overlay'),obox=$('#obox'),muteBtn=$('#muteBtn');
+
+/* ---------------- 100 KOREAN VOCAB [romanized, hangul, english] ---------------- */
+const VOCAB=[
+["saram","사람","person"],["mul","물","water"],["bul","불","fire"],["ttang","땅","ground"],["haneul","하늘","sky"],["baram","바람","wind"],["byeol","별","star"],["dal","달","moon"],["hae","해","sun"],["kkot","꽃","flower"],
+["namu","나무","tree"],["san","산","mountain"],["bada","바다","sea"],["gang","강","river"],["dol","돌","stone"],["jip","집","house"],["mun","문","door"],["changmun","창문","window"],["bang","방","room"],["siktak","식탁","table"],
+["uija","의자","chair"],["chimdae","침대","bed"],["chaek","책","book"],["yeonpil","연필","pencil"],["jongi","종이","paper"],["geurim","그림","picture"],["eumak","음악","music"],["norae","노래","song"],["chum","춤","dance"],["sigan","시간","time"],
+["oneul","오늘","today"],["naeil","내일","tomorrow"],["eoje","어제","yesterday"],["achim","아침","morning"],["jeonyeok","저녁","evening"],["bam","밤","night"],["bi","비","rain"],["gureum","구름","cloud"],["angae","안개","fog"],["bom","봄","spring"],
+["yeoreum","여름","summer"],["gaeul","가을","autumn"],["gyeoul","겨울","winter"],["seonmul","선물","gift"],["chingu","친구","friend"],["gajok","가족","family"],["eomeoni","어머니","mother"],["abeoji","아버지","father"],["hyeong","형","older brother"],["nuna","누나","older sister"],
+["dongsaeng","동생","younger sibling"],["ai","아이","child"],["seonsaengnim","선생님","teacher"],["uisa","의사","doctor"],["haksaeng","학생","student"],["bap","밥","rice"],["ppang","빵","bread"],["gogi","고기","meat"],["saengseon","생선","fish"],["yachae","야채","vegetable"],
+["gwail","과일","fruit"],["sagwa","사과","apple"],["subak","수박","watermelon"],["uyu","우유","milk"],["cha","차","tea"],["beoseot","버섯","mushroom"],["gimchi","김치","kimchi"],["gae","개","dog"],["goyangi","고양이","cat"],["sae","새","bird"],
+["mal","말","horse"],["so","소","cow"],["dwaeji","돼지","pig"],["tokki","토끼","rabbit"],["horangi","호랑이","tiger"],["neukdae","늑대","wolf"],["baem","뱀","snake"],["geobuk","거북","turtle"],["yong","용","dragon"],["son","손","hand"],
+["bal","발","foot"],["nun","눈","eye"],["gwi","귀","ear"],["ip","입","mouth"],["meori","머리","head"],["simjang","심장","heart"],["gada","가다","to go"],["oda","오다","to come"],["meokda","먹다","to eat"],["masida","마시다","to drink"],
+["jada","자다","to sleep"],["hada","하다","to do"],["saranghada","사랑하다","to love"],["alda","알다","to know"],["boda","보다","to see"],["deutda","듣다","to hear"],["ilkda","읽다","to read"],["sseuda","쓰다","to write"],["ttwida","뛰다","to run"],["keuda","크다","to be big"]
+];
+
+/* ---------------- PIXEL SPRITES (16×16, baselines normalized to row 15;
+   bat + ghost intentionally hover) ---------------- */
+const SPRITES={
+hero:{px:[
+"................","................",".....11111......","....11111111....","....12222221....","....12222321....",
+"....12222221....",".....1222221....","...1144444411...","...1444444442555","....144444441...","....1466666641..",
+"....144444441...","....144..441....","....144..441....","....111..111...."],
+pals:{default:{'1':'#241206','2':'#f0c8a0','3':'#181828','4':'#2f6fd0','5':'#e8ecf4','6':'#e8b830'}}},
+slime:{px:[
+"................","................","................","................","................","................",
+"......1111......","....11222211....","...1222222221...","..122222222221..","..123322223321..","..123422223421..",
+".12222222222221.",".12222222222221.",".12222222222221.","..111111111111.."],
+pals:{blue:{'1':'#0b2c4a','2':'#3f9fe0','3':'#ffffff','4':'#102438'},
+      dark:{'1':'#150a24','2':'#6b3fa8','3':'#ffd76b','4':'#1a0f2e'},
+      red:{'1':'#4a0b12','2':'#e0443f','3':'#fff6e8','4':'#301010'}}},
+mushroom:{px:[
+"................","................","................","................",".....111111.....","...1122222211...",
+"..122233222221..",".12222222233221.",".12223322222221.",".12222222222221.","..111111111111..","....144444441...",
+"....144554441...","....144444441...","....144444441...",".....1111111...."],
+pals:{red:{'1':'#3a1010','2':'#d94040','3':'#ffe9c9','4':'#f0d9b0','5':'#2a1a1a'},
+      purple:{'1':'#241038','2':'#9a4fd0','3':'#e8d8ff','4':'#d9c4a8','5':'#1a1030'},
+      elder:{'1':'#2e1c08','2':'#b07a2a','3':'#ffe9a8','4':'#e8d0a0','5':'#221404'}}},
+bat:{px:[
+"................","................","...11......11...","..1221....1221..",".12221....12221.",".12222111122221.",
+".12222222222221.","..1222322223221.","...12222222221..","....122222221...",".....1222221....","......12221.....",
+".......111......","................","................","................"],
+pals:{purple:{'1':'#1c0f2e','2':'#7a4fd0','3':'#ff5050'},
+      storm:{'1':'#0a1c30','2':'#4f8ad0','3':'#ffe066'},
+      dusk:{'1':'#14060f','2':'#5a3a5e','3':'#ff7070'}}},
+ghost:{px:[
+"................","................","......1111......","....11222211....","...1222222221...","..122222222221..",
+"..123322223321..","..124422224421..","..122222222221..","..122222222221..","..122222222221..","..122222222221..",
+"..122222222221..","..122122122121..","...1..1..1..1...","................"],
+pals:{teal:{'1':'#0a2a2a','2':'#7ad0c8','3':'#ffffff','4':'#103838'},
+      shadow:{'1':'#0a0a14','2':'#5a5a78','3':'#ff6060','4':'#14141c'},
+      storm:{'1':'#0a1430','2':'#7a9ae0','3':'#ffffff','4':'#1a2a58'}}},
+snake:{px:[
+"................","................","................","................","................","................",
+".....11111......","....1222221.....","....1244221.....","....1222221.....",".....12221......","...1112221111...",
+"..122222222221..",".12222222222221.",".12222222222221.","..111111111111.."],
+pals:{green:{'1':'#0e2a12','2':'#4aae4f','4':'#ffd04a'},
+      ice:{'1':'#0a2030','2':'#6fc0e0','4':'#103048'},
+      pit:{'1':'#2a1408','2':'#a06a3a','4':'#ff4040'}}},
+goblin:{px:[
+"................","................","................","................","...11......11...","...121....121...",
+"....12222221....","....12322321....","....12222221....",".....122221.....","...1144444411...","...1444444441...",
+"...1444444441...","....144..441....","....122..221....","....111..111...."],
+pals:{green:{'1':'#14280a','2':'#6fae3f','3':'#ffd04a','4':'#7a4a24'},
+      red:{'1':'#2e0c08','2':'#c05a3a','3':'#ffe066','4':'#3a3a44'},
+      marsh:{'1':'#0a2420','2':'#3f9a8a','3':'#ff8a4a','4':'#4a3a20'}}},
+skeleton:{px:[
+"................","................","................",".....111111.....","....12222221....","....12322321....",
+"....12222221....","....12122121....",".....1222221....","......1221......",".....1444441....","....144444441...",
+"....144444441...",".....1444441....","....122..221....","....111..111...."],
+pals:{bone:{'1':'#20242a','2':'#e8e4d4','3':'#1a1a24','4':'#b8b4a4'},
+      captain:{'1':'#241a10','2':'#d8c8a8','3':'#301a0a','4':'#a08050'},
+      cursed:{'1':'#140a24','2':'#c8b8e0','3':'#2a0a3a','4':'#8a78b0'},
+      reaper:{'1':'#050508','2':'#9aa0b8','3':'#0a0a10','4':'#5a6078'},
+      king:{'1':'#2a2008','2':'#f0e0a0','3':'#3a2000','4':'#c0a050'}}},
+wolf:{px:[
+"................","................","................","................","................","................",
+"................","...11...........","..122111111111..",".12232222222221.",".11222222222221.","..1222222222221.",
+"..1222222222221.","..1221122112221.","..121..121..121.","..111..111..111."],
+pals:{gray:{'1':'#181c22','2':'#8a94a4','3':'#ffd04a'},
+      blood:{'1':'#200808','2':'#a04040','3':'#ffe066'},
+      dire:{'1':'#0c0e14','2':'#4a5468','3':'#ff5050'},
+      gold:{'1':'#2a1c04','2':'#e0b050','3':'#ff6040'},
+      alpha:{'1':'#1c2028','2':'#dce4f0','3':'#40c0ff'}}},
+imp:{px:[
+"................","................","................","....1......1....","....12....21....",".....1222221....",
+"....122222221...","....123223221...","....122222221...",".....1222221....","....14444441....","...1444444441...",
+"...1444444441...","....144..441....","....122..221....","....111..111...."],
+pals:{fire:{'1':'#2e0a08','2':'#e05a3a','3':'#ffe066','4':'#4a2010'},
+      ice:{'1':'#081c2e','2':'#5aa0e0','3':'#ffffff','4':'#1a3050'},
+      ember:{'1':'#2a1204','2':'#f09030','3':'#fff6e8','4':'#5a2a08'}}},
+witch:{px:[
+"................","................","......111.......",".....12221......","....1222221.....","...1111111111...",
+"....13333331....","....13433431....","....13333331....",".....133331.....","...1155555511...","..1555555555551.",
+"..1555555555551.",".155555555555551",".155555555555551","..111111111111.."],
+pals:{jade:{'1':'#0a2418','2':'#2e8a5a','3':'#f0c9a0','4':'#1a1a2e','5':'#3a4a8a'},
+      ash:{'1':'#1c1c20','2':'#6a6a70','3':'#e8c0a0','4':'#3a1010','5':'#4a3a3a'},
+      gumiho:{'1':'#2a2028','2':'#f0ece8','3':'#f0d0b8','4':'#c02040','5':'#d8d0e0'},
+      night:{'1':'#0c0824','2':'#3a2e7a','3':'#e8c8d8','4':'#ffd04a','5':'#241a4a'},
+      matriarch:{'1':'#24081c','2':'#a03070','3':'#f0d0c0','4':'#401020','5':'#5a1a3a'}}},
+knight:{px:[
+"................","................","................","......1111......",".....122221.....",".....123321.....",
+".....122221.....","....11222211....","...1444444441...","...1444444441.5.","...1444444441.5.","....14444441..5.",
+"....144..441.555","....144..441..5.","....144..441....","....111..111...."],
+pals:{rust:{'1':'#241008','2':'#a06040','3':'#201008','4':'#8a5030','5':'#c8c8d0'},
+      iron:{'1':'#14181e','2':'#8a949e','3':'#101418','4':'#6a747e','5':'#d8e0e8'},
+      void:{'1':'#08060e','2':'#3a2e58','3':'#0a0812','4':'#2a2044','5':'#8a6ae0'}}},
+golem:{px:[
+"................","....11111111....","....12222221....","....12322321....","....12222221....","....11111111....",
+"..111222222111..",".12222222222221.",".12222222222221.",".12211111111221.",".12212222221221.",".11112222221111.",
+".....1222221....",".....1222221....","....12211221....","....111..111...."],
+pals:{stone:{'1':'#1c1a14','2':'#8a8474','3':'#ffd04a'},
+      lava:{'1':'#240c04','2':'#7a4030','3':'#ff9030'},
+      crystal:{'1':'#0a1c2a','2':'#7ac8e8','3':'#ffffff'},
+      bulgasari:{'1':'#101014','2':'#4a4a52','3':'#ff4040'}}},
+oni:{px:[
+"................","................","..11........11..","..121......121..","..122111111221..","..123333333321..",
+"..123443344321..","..123333333321..","..123444444321..","...1333333331...",".11333333333311.","1333333333333331",
+"1333355555333331",".13333333333331.","..1333....3331..","..1111....1111.."],
+pals:{gold:{'1':'#2a1606','2':'#f0d060','3':'#d07038','4':'#3a1008','5':'#f8e8b0'},
+      blue:{'1':'#06121f','2':'#b8d8f0','3':'#5888b8','4':'#0a1826','5':'#d0e8f8'},
+      red:{'1':'#260606','2':'#e8d0c0','3':'#c84030','4':'#2a0808','5':'#e8c050'}}},
+dragon:{px:[
+"................","................","................","....111.........","...1222111111...","...12322222221..",
+"...122222222221.","....12222222221.",".11112222222221.","155551222222221.",".15511222222221.","..151.122222221.",
+"......122222221.","......122112221.","......121..1211.","......111..111.."],
+pals:{imugi:{'1':'#0a2410','2':'#3a8a4a','3':'#ffd04a','5':'#2a6a38'},
+      storm:{'1':'#081830','2':'#4a7ac0','3':'#ffe066','5':'#3a5a98'},
+      shadow:{'1':'#0a0a10','2':'#3a3a48','3':'#ff4040','5':'#2a2a34'}}},
+demonking:{px:[
+"................",".11..........11.",".121........121.",".1221......1221.","..122222222221..","..123333333331..",
+"..123443344331..","..123333333331..","..123444444331..","...1233333331...",".15555555555551.","1555555555555551",
+"1555544444455551","1555555555555551",".155555555555551","..1111....1111.."],
+pals:{mawang:{'1':'#1a040a','2':'#f0c850','3':'#b83848','4':'#ffe066','5':'#58121f'},
+      herald:{'1':'#06060e','2':'#a8b0d0','3':'#48506e','4':'#ff5050','5':'#1c2034'}}}
+};
+
+/* ---------------- 50-MONSTER ROSTER ---------------- */
+const ROSTER=[
+{n:'Mulbit Slime',s:'slime',p:'blue'},{n:'Spore Cap',s:'mushroom',p:'red'},{n:'Bam Bat',s:'bat',p:'purple'},
+{n:'Dok Goblin',s:'goblin',p:'green'},{n:'Baem Viper',s:'snake',p:'green'},{n:'White Bone',s:'skeleton',p:'bone'},
+{n:'Hoesaek Wolf',s:'wolf',p:'gray'},{n:'Han Wraith',s:'ghost',p:'teal'},{n:'Bul Imp',s:'imp',p:'fire'},
+{n:'DOKKAEBI WARDEN',s:'oni',p:'gold',boss:1},
+{n:'Eodum Slime',s:'slime',p:'dark'},{n:'Venom Cap',s:'mushroom',p:'purple'},{n:'Storm Bat',s:'bat',p:'storm'},
+{n:'Hobgoblin',s:'goblin',p:'red'},{n:'Frost Fang',s:'snake',p:'ice'},{n:'Bone Captain',s:'skeleton',p:'captain'},
+{n:'Blood Wolf',s:'wolf',p:'blood'},{n:'Shadow Ghost',s:'ghost',p:'shadow'},{n:'Ice Imp',s:'imp',p:'ice'},
+{n:'Jade Witch',s:'witch',p:'jade',elite:1},
+{n:'Rust Knight',s:'knight',p:'rust'},{n:'Stone Golem',s:'golem',p:'stone'},{n:'Spore Elder',s:'mushroom',p:'elder'},
+{n:'Dusk Bat',s:'bat',p:'dusk'},{n:'Marsh Goblin',s:'goblin',p:'marsh'},{n:'Pit Viper',s:'snake',p:'pit'},
+{n:'Cursed Skeleton',s:'skeleton',p:'cursed'},{n:'Dire Wolf',s:'wolf',p:'dire'},{n:'Ember Imp',s:'imp',p:'ember'},
+{n:'Storm Wraith',s:'ghost',p:'storm',elite:1},
+{n:'Ash Witch',s:'witch',p:'ash'},{n:'Iron Knight',s:'knight',p:'iron'},{n:'Lava Golem',s:'golem',p:'lava'},
+{n:'Gumiho',s:'witch',p:'gumiho'},{n:'Haetae Guardian',s:'wolf',p:'gold'},{n:'Imugi',s:'dragon',p:'imugi',elite:1},
+{n:'Jeoseung Saja',s:'skeleton',p:'reaper'},{n:'Dokkaebi Brute',s:'oni',p:'blue'},{n:'Bulgasari',s:'golem',p:'bulgasari',elite:1},
+{n:'Night Witch',s:'witch',p:'night'},
+{n:'Void Knight',s:'knight',p:'void'},{n:'Crystal Golem',s:'golem',p:'crystal'},{n:'Gumiho Matriarch',s:'witch',p:'matriarch'},
+{n:'Storm Dragon',s:'dragon',p:'storm'},{n:'Bone King',s:'skeleton',p:'king',elite:1},{n:'Alpha Wolf',s:'wolf',p:'alpha'},
+{n:'Oni Executioner',s:'oni',p:'red'},{n:'Shadow Dragon',s:'dragon',p:'shadow',elite:1},
+{n:'HERALD OF MAWANG',s:'demonking',p:'herald'},
+{n:'MAWANG, DEMON KING',s:'demonking',p:'mawang',boss:2}
+];
+
+const ZONES=[
+{name:'PLAINS OF DAWN',sky1:'#3f8a8f',sky2:'#122c3a',m1:'#0d3a45',m2:'#092830',g1:'#1d4a33',g2:'#143627',star:'#cfeaff',starA:.5,orb:'#ffd76b',cloudA:.5},
+{name:'MISTWOOD',sky1:'#1c4a3a',sky2:'#081c18',m1:'#0a2e24',m2:'#06201a',g1:'#123527',g2:'#0c261c',star:'#bfe8d8',starA:.7,orb:'#d8f0e0',cloudA:.4},
+{name:'EMBER WASTES',sky1:'#7a2c1c',sky2:'#200a08',m1:'#3a1410',m2:'#280c0a',g1:'#4a2418',g2:'#341a10',star:'#ffd8a0',starA:.6,orb:'#ff7a3a',cloudA:.22},
+{name:'PALE RIFT',sky1:'#4a6a8a',sky2:'#141c2c',m1:'#243a54',m2:'#182a40',g1:'#3a5068',g2:'#2a3c52',star:'#eaf4ff',starA:.9,orb:'#eaf4ff',cloudA:.45},
+{name:"MAWANG'S CASTLE",sky1:'#3a0c1c',sky2:'#0a0410',m1:'#20060e',m2:'#14040a',g1:'#2c1018',g2:'#1e0a10',star:'#ff9a9a',starA:1,orb:'#ff4a4a',cloudA:.12}
+];
+
+/* ---------------- STATE ---------------- */
+const S={phase:'title',idx:0,wins:0,lvl:1,hp:100,maxHp:100,atk:12,hints:3,streak:0,best:0,
+  correct:0,total:0,mhp:0,mmax:0,matk:0,zone:-1,bag:[],q:null,locked:true,seq:0};
+
+/* ---------------- AUDIO + HAPTICS ---------------- */
+let actx=null,muted=false;
+function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended')actx.resume();}catch(e){}}
+function tone(f,d,type='square',v=.06,t=0,f2){
+  if(muted||!actx)return;
+  const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+t;
+  o.type=type;o.frequency.setValueAtTime(f,t0);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+  g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+.02);
+}
+const SFX={
+  click:()=>tone(880,.05,'square',.04),
+  correct:()=>{tone(660,.07);tone(990,.12,'square',.06,.07);},
+  crit:()=>{tone(660,.06);tone(880,.06,'square',.06,.06);tone(1320,.16,'square',.07,.12);},
+  wrong:()=>tone(180,.28,'sawtooth',.07,0,90),
+  slash:()=>tone(1200,.12,'sawtooth',.05,0,180),
+  hurt:()=>tone(140,.2,'square',.08,0,70),
+  win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.14,'square',.06,i*.11)),
+  level:()=>[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,.12,'square',.06,i*.09)),
+  boss:()=>[110,104,98,92].forEach((f,i)=>tone(f,.3,'sawtooth',.08,i*.22)),
+  over:()=>[440,349,294,220].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.24)),
+  end:()=>[523,659,784,1046,784,1046,1318,1568].forEach((f,i)=>tone(f,.16,'square',.06,i*.13))
+};
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+
+/* ---------------- HELPERS ---------------- */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function later(fn,ms){const t=S.seq;setTimeout(()=>{if(t===S.seq)fn();},ms);}
+function draw(cv,key,pal){
+  const s=SPRITES[key],P=s.pals[pal]||Object.values(s.pals)[0];
+  cv.width=16;cv.height=16;
+  const c=cv.getContext('2d');c.clearRect(0,0,16,16);
+  for(let y=0;y<16;y++){
+    const row=(s.px[y]||'').padEnd(16,'.').slice(0,16);
+    for(let x=0;x<16;x++){const ch=row[x];
+      if(ch!=='.'){c.fillStyle=P[ch]||'#ff00ff';c.fillRect(x,y,1,1);}}
+  }
+}
+function fitSprites(){
+  const mobile=matchMedia('(max-width:760px)').matches;
+  hcv.style.width=(16*(mobile?5:6))+'px';
+  if(S.phase!=='title'&&ROSTER[S.idx]){
+    const r=ROSTER[S.idx];
+    let sc=r.boss===2?9:r.boss===1?7:r.elite?6:5;
+    if(mobile)sc=Math.min(sc,r.boss===2?7:6);
+    ecv.style.width=(16*sc)+'px';
+  }
+}
+addEventListener('resize',fitSprites);
+addEventListener('orientationchange',()=>setTimeout(fitSprites,150));
+function popup(anchor,text,cls){
+  const p=document.createElement('span');p.className=cls;p.textContent=text;
+  anchor.appendChild(p);setTimeout(()=>p.remove(),950);
+}
+function shake(){stage.classList.add('shake');setTimeout(()=>stage.classList.remove('shake'),320);}
+function slashFX(){
+  const d=document.createElement('div');d.className='slash';d.innerHTML='<i></i><i></i>';
+  esprite.appendChild(d);setTimeout(()=>d.remove(),420);
+}
+function barClass(bar,pct){bar.classList.toggle('low',pct<=25);bar.classList.toggle('warn',pct>25&&pct<=55);}
+
+/* ---------------- LOG (typewriter) ---------------- */
+let typing=null;
+function log(text,cls='info'){
+  if(typing){typing.el.textContent=typing.full;clearInterval(typing.t);typing=null;}
+  const line=document.createElement('div');line.className='line '+cls;
+  logEl.appendChild(line);
+  while(logEl.children.length>5)logEl.firstChild.remove();
+  let i=0;
+  const t=setInterval(()=>{i++;line.textContent=text.slice(0,i);
+    if(i>=text.length){clearInterval(t);typing=null;}},13);
+  typing={el:line,full:text,t};
+}
+function skipType(){if(typing){typing.el.textContent=typing.full;clearInterval(typing.t);typing=null;}}
+
+/* ---------------- HUD ---------------- */
+function updateHUD(){
+  const pp=Math.max(0,100*S.hp/S.maxHp);
+  php.style.width=pp+'%';barClass(php.parentElement,pp);
+  phptxt.textContent=S.hp+'/'+S.maxHp;
+  plvl.textContent=S.lvl;patk.textContent=S.atk;
+  pips.innerHTML='';for(let i=0;i<5;i++){const s=document.createElement('span');
+    s.className='pip'+(i<S.wins%5?' on':'');pips.appendChild(s);}
+  hintn.textContent=S.hints;hintn2.textContent=S.hints;hintBtn.disabled=S.hints<=0;
+  pnum.textContent=S.idx+1;pfill.style.width=(S.wins/50*100)+'%';
+  streakEl.textContent=S.streak;
+  hplate.classList.toggle('hot',S.streak>=3&&S.streak<6);
+  hplate.classList.toggle('blz',S.streak>=6);
+  flames.innerHTML='';for(let i=0;i<6;i++){const f=document.createElement('span');
+    f.textContent='▲';if(i<Math.min(S.streak,6))f.className='on';flames.appendChild(f);}
+}
+function updEnemyHP(){
+  const pct=Math.max(0,100*S.mhp/S.mmax);
+  ehp.style.width=pct+'%';barClass(ehp.parentElement,pct);
+  ehptxt.textContent=S.mhp+'/'+S.mmax;
+}
+
+/* ---------------- ZONES & BANNER ---------------- */
+function applyZone(z){
+  const Z=ZONES[z],st=stage.style;
+  st.setProperty('--sky1',Z.sky1);st.setProperty('--sky2',Z.sky2);
+  st.setProperty('--m1',Z.m1);st.setProperty('--m2',Z.m2);
+  st.setProperty('--g1',Z.g1);st.setProperty('--g2',Z.g2);
+  st.setProperty('--star',Z.star);st.setProperty('--starA',Z.starA);
+  st.setProperty('--orb',Z.orb);st.setProperty('--cloudA',Z.cloudA);
+  zoneName.textContent=Z.name;
+  log('— ZONE: '+Z.name+' —','gold');
+}
+function banner(name,tag){
+  const cls=tag==='FINAL BOSS'?'final':tag==='MINIBOSS'?'boss':'';
+  bantext.innerHTML=(tag?`<span class="btag ${cls}">⚠ ${tag} ⚠</span>`:'')+
+    `<span class="bname">${name}</span><span class="bapp">APPEARS!</span>`;
+  bannerEl.classList.remove('hidden','anim');void bannerEl.offsetWidth;
+  bannerEl.classList.add('anim');
+  later(()=>bannerEl.classList.add('hidden'),1500);
+}
+
+/* ---------------- OVERLAY ---------------- */
+function showOverlay(html,ms){obox.innerHTML=html;overlay.classList.remove('hidden');if(ms)later(hideOverlay,ms);}
+function hideOverlay(){overlay.classList.add('hidden');obox.innerHTML='';}
+function fireworks(){
+  const cols=['#ffd76b','#ff6a6a','#7ad0ff','#8af08a','#f0a0f0'];let f='';
+  for(let i=0;i<26;i++)f+=`<span class="fw" style="--x:${5+Math.random()*90}%;--y:${5+Math.random()*70}%;--c:${cols[i%5]};--d:${(Math.random()*1.2).toFixed(2)}s"></span>`;
+  return `<div class="fwbox">${f}</div>`;
+}
+
+/* ---------------- ENCOUNTERS ---------------- */
+function monsterStats(i){
+  const r=ROSTER[i],n=i+1;
+  let hp=Math.round(26+n*4.2),atk=Math.round(4+n*0.28);
+  if(r.elite){hp=Math.round(hp*1.35);atk=Math.round(atk*1.1);}
+  if(r.boss===1){hp=Math.round(hp*1.7);atk=Math.round(atk*1.3);}
+  if(r.boss===2){hp=430;atk=19;}
+  return{hp,atk};
+}
+function encounter(){
+  S.seq++;
+  const i=S.idx,r=ROSTER[i],st=monsterStats(i);
+  S.mmax=st.hp;S.mhp=st.hp;S.matk=st.atk;S.locked=true;S.phase='intro';S.q=null;
+  const z=Math.min(4,Math.floor(i/10));
+  if(z!==S.zone){S.zone=z;applyZone(z);}
+  draw(ecv,r.s,r.p);
+  fitSprites();
+  esprite.className='spr spawn';
+  ename.textContent=r.n;
+  const tag=r.boss===2?'FINAL BOSS':r.boss===1?'MINIBOSS':r.elite?'ELITE':'';
+  etag.textContent=tag;etag.className='etag'+(tag?(r.boss===2?' f':r.boss===1?' b':' e'):' hidden');
+  eid.textContent='No. '+String(i+1).padStart(2,'0')+' / 50'+(r.elite?' · ELITE':'');
+  updEnemyHP();updateHUD();
+  banner(r.n,tag);
+  r.boss?SFX.boss():SFX.click();
+  later(()=>{esprite.classList.remove('spawn');S.phase='question';S.locked=false;nextQuestion();},1500);
+}
+
+/* ---------------- QUESTIONS ---------------- */
+function drawVocab(){
+  if(!S.bag.length){S.bag=[...VOCAB.keys()];shuffle(S.bag);}
+  return S.bag.pop();
+}
+function nextQuestion(){
+  const vi=drawVocab(),[rom,han,en]=VOCAB[vi],others=[];
+  while(others.length<3){
+    const j=Math.random()*VOCAB.length|0;
+    if(j===vi)continue;
+    const m=VOCAB[j][2];
+    if(!others.includes(m))others.push(m);
+  }
+  const opts=shuffle([en,...others]);
+  S.q={rom,han,en,a:opts.indexOf(en),opts};
+  qword.innerHTML=`<span class="qhan">${han}</span><span class="qrom">${rom}</span>`;
+  answers.innerHTML='';
+  opts.forEach((o,k)=>{
+    const b=document.createElement('button');b.className='ans';b.type='button';
+    b.innerHTML=`<b class="key">${k+1}</b>${o}`;
+    b.addEventListener('click',()=>answer(k));
+    answers.appendChild(b);
+  });
+  qwin.classList.remove('locked');
+  S.phase='question';S.locked=false;
+  updateHUD();
+}
+function useHint(){
+  if(S.phase!=='question'||S.locked||S.hints<=0)return;
+  S.hints--;SFX.click();buzz(15);
+  const btns=[...answers.children];
+  const wrongs=btns.map((b,i)=>i).filter(i=>i!==S.q.a);
+  shuffle(wrongs).slice(0,2).forEach(i=>btns[i].classList.add('out'));
+  log('Hint: two wrong answers removed.','info');
+  updateHUD();
+}
+
+/* ---------------- COMBAT ---------------- */
+function heroAttack(dmg,crit){
+  hsprite.classList.add('lunge');setTimeout(()=>hsprite.classList.remove('lunge'),340);
+  setTimeout(()=>{
+    SFX.slash();slashFX();buzz(crit?[20,40,30]:18);
+    esprite.classList.add('hit');setTimeout(()=>esprite.classList.remove('hit'),420);
+    popup(esprite,'-'+dmg,crit?'pop crit':'pop dmg');
+    if(crit)shake();
+  },140);
+}
+function enemyAttack(dmg){
+  esprite.classList.add('elunge');setTimeout(()=>esprite.classList.remove('elunge'),340);
+  setTimeout(()=>{
+    SFX.hurt();buzz(70);
+    hsprite.classList.add('hit');setTimeout(()=>hsprite.classList.remove('hit'),420);
+    popup(hsprite,'-'+dmg,'pop hurt');shake();
+    S.hp=Math.max(0,S.hp-dmg);updateHUD();
+  },140);
+}
+function answer(k){
+  if(S.phase!=='question'||S.locked)return;
+  S.locked=true;qwin.classList.add('locked');S.total++;
+  const q=S.q,btns=[...answers.children],ok=k===q.a;
+  btns[q.a].classList.add('correct');
+  if(!ok)btns[k].classList.add('wrong');
+  if(ok){
+    S.correct++;S.streak++;S.best=Math.max(S.best,S.streak);
+    let dmg=S.atk+(Math.random()*5|0);
+    if(S.streak>=6)dmg=Math.round(dmg*1.5);else if(S.streak>=3)dmg=Math.round(dmg*1.25);
+    const crit=Math.random()<0.12;if(crit)dmg=Math.round(dmg*1.8);
+    crit?SFX.crit():SFX.correct();
+    log(`✓ ${q.han} (${q.rom}) — "${q.en}" · ${dmg} DMG${crit?' · CRIT!':''}`,crit?'gold':'good');
+    updateHUD();
+    heroAttack(dmg,crit);
+    later(()=>{
+      S.mhp=Math.max(0,S.mhp-dmg);updEnemyHP();
+      if(S.mhp<=0)defeatMonster();else later(nextQuestion,350);
+    },430);
+  }else{
+    S.streak=0;SFX.wrong();buzz(90);
+    log(`✗ ${q.han} (${q.rom}) means "${q.en}"`,'bad');
+    updateHUD();
+    const dmg=S.matk+(Math.random()*4|0);
+    later(()=>{
+      enemyAttack(dmg);
+      later(()=>{if(S.hp<=0)gameOver();else nextQuestion();},680);
+    },560);
+  }
+}
+
+/* ---------------- VICTORY / DEFEAT FLOW ---------------- */
+function defeatMonster(){
+  S.phase='victory';S.wins++;
+  esprite.classList.add('die');SFX.win();buzz([30,50,30,50,70]);
+  const heal=Math.round(S.maxHp*0.15);
+  S.hp=Math.min(S.maxHp,S.hp+heal);
+  log(ROSTER[S.idx].n+' is defeated! +'+heal+' HP','gold');
+  popup(hsprite,'+'+heal,'pop heal');
+  updateHUD();
+  later(()=>{
+    esprite.classList.remove('die');
+    if(S.wins%10===0){S.hints++;log('You gained a HINT! (×'+S.hints+')','info');updateHUD();}
+    if(S.wins%5===0){levelUp();later(nextEncounter,1950);}
+    else later(nextEncounter,750);
+  },900);
+}
+function levelUp(){
+  S.lvl++;S.atk+=3;S.maxHp+=15;S.hp=S.maxHp;SFX.level();updateHUD();
+  showOverlay(`<div class="ov-kicker gold">LEVEL UP!</div><div class="ov-big">Lv ${S.lvl}</div>
+    <p>ATK +3 · MAX HP +15<br>Fully healed!</p>`,1700);
+}
+function nextEncounter(){
+  S.idx++;
+  if(S.idx>=ROSTER.length){ending();return;}
+  encounter();
+}
+function gameOver(){
+  S.phase='over';SFX.over();buzz([120,60,120]);
+  hsprite.classList.add('die');
+  showOverlay(`<div class="ov-kicker bad">DEFEATED</div><div class="ov-big">The blade shatters...</div>
+    <p>Slain by ${ROSTER[S.idx].n} · Monster ${S.idx+1}/50<br>Level ${S.lvl} · Best streak ×${S.best}</p>
+    <div><button class="obtn" id="ovA">CONTINUE</button><button class="obtn ghost" id="ovB">NEW GAME</button></div>`,0);
+  $('#ovA').addEventListener('click',()=>{SFX.click();hideOverlay();
+    hsprite.classList.remove('die');S.hp=S.maxHp;S.streak=0;encounter();});
+  $('#ovB').addEventListener('click',()=>{SFX.click();startGame();});
+}
+function ending(){
+  S.phase='end';SFX.end();buzz([40,60,40,60,40,120]);
+  const acc=S.total?Math.round(100*S.correct/S.total):100;
+  showOverlay(fireworks()+`<div class="ov-kicker gold">MAWANG HAS FALLEN</div>
+    <div class="ov-big">VICTORY!</div>
+    <p>The fifty words of power are reclaimed.<br>The Blade of Knowledge rests at last. 지식의 검!</p>
+    <div class="stats"><div>ACCURACY <b>${acc}%</b></div><div>BEST STREAK <b>×${S.best}</b></div>
+    <div>LEVEL <b>${S.lvl}</b></div><div>ANSWERS <b>${S.correct}/${S.total}</b></div></div>
+    <div><button class="obtn" id="ovA">NEW GAME</button></div>`,0);
+  $('#ovA').addEventListener('click',()=>{SFX.click();startGame();});
+}
+
+/* ---------------- BOOT ---------------- */
+function startGame(){
+  audio();SFX.click();
+  Object.assign(S,{phase:'battle',idx:0,wins:0,lvl:1,hp:100,maxHp:100,atk:12,hints:3,streak:0,
+    best:0,correct:0,total:0,zone:-1,bag:[],q:null,locked:true,seq:S.seq+1});
+  logEl.innerHTML='';
+  titleEl.classList.add('hidden');battleEl.classList.remove('hidden');hideOverlay();
+  bannerEl.classList.add('hidden');
+  hsprite.className='spr';esprite.className='spr';
+  draw(hcv,'hero','default');
+  fitSprites();
+  log('The Wordless Army has stolen the 100 words of power.','info');
+  log('Answer truly to strike. Answer falsely, and bleed.','info');
+  encounter();
+}
+
+/* stars (generated) */
+document.querySelectorAll('.stars').forEach(el=>{
+  const s=[];for(let i=0;i<70;i++)
+    s.push(`${Math.random()*960|0}px ${Math.random()*360|0}px 0 ${Math.random()<.2?1:0}px var(--star)`);
+  el.style.boxShadow=s.join(',');
+});
+
+/* title sprites */
+draw($('#title-hero'),'hero','default');
+draw($('#title-foe'),'slime','blue');
+
+/* events */
+$('#startBtn').addEventListener('click',()=>{if(S.phase==='title')startGame();});
+muteBtn.addEventListener('click',()=>{muted=!muted;muteBtn.textContent=muted?'×':'♪';if(!muted){audio();SFX.click();}});
+hintBtn.addEventListener('click',useHint);
+logwin.addEventListener('click',skipType);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='m'){muteBtn.click();return;}
+  if(S.phase==='title'&&(k==='enter'||k===' ')){e.preventDefault();startGame();return;}
+  if(S.phase==='question'&&!S.locked){
+    const map={'1':0,'2':1,'3':2,'4':3,'a':0,'s':1,'d':2,'f':3};
+    if(k in map){e.preventDefault();answer(map[k]);return;}
+    if(k==='h'){useHint();return;}
+  }
+  if(k==='enter'||k===' '){e.preventDefault();skipType();}
+});
+
+/* install the service worker (PWA / offline) */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
